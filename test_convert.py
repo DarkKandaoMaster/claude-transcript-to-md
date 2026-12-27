@@ -1,0 +1,46 @@
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+
+def run(tmp_path, source, *args, config=None, timeout=10):
+    script = shutil.copy(Path(__file__).with_name("convert_transcript.py"), tmp_path)
+    if config is not None:
+        (tmp_path / "config.local.json").write_text(json.dumps(config), encoding="utf-8-sig")
+    path = tmp_path / "中文 会话.jsonl"
+    path.write_bytes(source if isinstance(source, bytes) else source.encode("utf-8-sig"))
+    return subprocess.run([sys.executable, script, path, *args], cwd=tmp_path, timeout=timeout,
+                          encoding="utf-8", capture_output=True)
+
+
+def record(role, content, **fields):
+    return json.dumps(dict(type=role, message=dict(content=content), **fields), ensure_ascii=False)
+
+
+def test_dialogue(tmp_path):
+    data = [
+        record("user", "提问", uuid="A"), record("user", "重复", uuid="A"),
+        record("assistant", [{"type": "thinking", "thinking": "省略"},
+                             {"type": "text", "text": "回答"},
+                             {"type": "tool_use", "name": "Agent", "id": "B",
+                              "input": {"description": "工作", "prompt": "指令"}}]),
+        record("user", [{"type": "tool_result", "tool_use_id": "B", "content": "子任务完成"}]),
+        record("user", "test@example.org " + "sk-" + "x" * 15),
+    ]
+    result = run(tmp_path, "\r\n".join(data), config={"replacements": [["提问", "修改后"]]})
+    assert result.returncode == 0, result.stderr
+    md = (tmp_path / "会话记录_逐字.md").read_text(encoding="utf-8")
+    assert all(s in md for s in ["修改后", "回答", "工作", "指令", "子任务完成"])
+    assert all(s not in md for s in ["重复", "thinking", "example.org", "sk-"])
+    assert md.count("[已隐去]") == 2
+
+
+def test_existing_output(tmp_path):
+    dst = tmp_path / "会话记录_逐字.md"
+    dst.write_bytes(b"original")
+    result = run(tmp_path, record("user", "输入"))
+    assert result.returncode != 0
+    assert dst.read_bytes() == b"original"

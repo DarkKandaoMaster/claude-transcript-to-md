@@ -337,7 +337,10 @@ def main():
         safety_notes.append("发现并隐去 %d 处邮箱地址" % len(email_matches))
 
     try:
-        args.dst.write_text(final_text, encoding="utf-8")
+        with args.dst.open("x", encoding="utf-8") as output:
+            output.write(final_text)
+    except FileExistsError:
+        parser.error(f"输出已存在，请另选路径：{args.dst}")
     except OSError as exc:
         parser.error(str(exc))
 
