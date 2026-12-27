@@ -112,6 +112,16 @@ def tool_summary(name, inp):
     return shorten(json.dumps(inp, ensure_ascii=False))
 
 
+def read_lines(path, parser):
+    try:
+        with path.open(encoding="utf-8-sig") as source:
+            yield from source
+    except UnicodeDecodeError:
+        parser.error(f"{path} 需要 UTF-8 编码，请先转换再导出")
+    except OSError as exc:
+        parser.error(str(exc))
+
+
 def main():
     parser = argparse.ArgumentParser(description="把 Claude Code 的 JSONL 转录转换为 Markdown")
     parser.add_argument("src", type=Path)
@@ -121,11 +131,9 @@ def main():
         if args.dst.exists() and args.src.samefile(args.dst):
             parser.error("输出路径与输入文件相同")
         config = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.exists() else {}
-        raw_lines = args.src.read_text(encoding="utf-8-sig").splitlines()
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     stats = Counter()
-    stats["total_lines"] = len(raw_lines)
 
     seen_uuid = set()
     tool_map = {}  # tool_use_id -> name
@@ -147,7 +155,8 @@ def main():
 
     dropped = Counter()
 
-    for line in raw_lines:
+    for line in read_lines(args.src, parser):
+        stats["total_lines"] += 1
         line = line.strip()
         if not line:
             continue

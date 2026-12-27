@@ -44,3 +44,10 @@ def test_existing_output(tmp_path):
     result = run(tmp_path, record("user", "输入"))
     assert result.returncode != 0
     assert dst.read_bytes() == b"original"
+
+
+def test_unicode_line_separator(tmp_path):
+    text = "甲\u2028乙\u0085丙"
+    result = run(tmp_path, record("assistant", text), "结果.md")
+    assert result.returncode == 0, result.stderr
+    assert text in (tmp_path / "结果.md").read_text(encoding="utf-8")
