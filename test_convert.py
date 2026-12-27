@@ -51,3 +51,10 @@ def test_unicode_line_separator(tmp_path):
     result = run(tmp_path, record("assistant", text), "结果.md")
     assert result.returncode == 0, result.stderr
     assert text in (tmp_path / "结果.md").read_text(encoding="utf-8")
+
+
+def test_long_token(tmp_path):
+    text = "a" * 150000
+    result = run(tmp_path, record("assistant", text + " a+b@example.org"), "long.md", timeout=3)
+    assert result.returncode == 0
+    assert text + " [已隐去]" in (tmp_path / "long.md").read_text(encoding="utf-8")

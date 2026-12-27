@@ -333,7 +333,7 @@ def main():
     # 安全检查：sk- 开头的 key，以及邮箱地址
     safety_notes = []
     sk_pattern = re.compile(r"sk-[A-Za-z0-9_\-]{10,}")
-    email_pattern = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+    email_pattern = re.compile(r"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 
     sk_matches = sk_pattern.findall(final_text)
     if sk_matches:
