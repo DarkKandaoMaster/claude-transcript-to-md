@@ -264,7 +264,7 @@ def main():
                         stats["user_text_messages"] += 1
                     else:
                         dropped["user_text_emptied_after_strip"] += 1
-                elif "task-notification" in content or origin_kind == "task-notification":
+                elif origin_kind == "task-notification":
                     dropped["task_notification"] += 1
                 else:
                     # 其它未知来源的字符串消息，做一次清洗，若还有内容则保留

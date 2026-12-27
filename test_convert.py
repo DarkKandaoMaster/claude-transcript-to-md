@@ -85,3 +85,12 @@ def test_no_output(tmp_path, data):
     result = run(tmp_path, data)
     assert result.returncode != 0 and "Traceback" not in result.stderr
     assert not (tmp_path / "会话记录_逐字.md").exists()
+
+
+def test_notification_mention(tmp_path):
+    lines = [record("user", "请说明 task-notification 的用途"),
+             record("user", "<task-notification>隐藏通知</task-notification>后文")]
+    result = run(tmp_path, "\n".join(lines), "对话.md")
+    assert result.returncode == 0, result.stderr
+    text = (tmp_path / "对话.md").read_text(encoding="utf-8")
+    assert "请说明" in text and "的用途" in text and "后文" in text and "隐藏通知" not in text
