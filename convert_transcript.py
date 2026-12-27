@@ -112,6 +112,21 @@ def tool_summary(name, inp):
     return shorten(json.dumps(inp, ensure_ascii=False))
 
 
+def load_config():
+    if not CONFIG.exists():
+        return {}
+    config = json.loads(CONFIG.read_text(encoding="utf-8-sig"))
+    if not isinstance(config, dict) or not isinstance(config.get("title", TITLE), str):
+        raise ValueError("配置应为对象，title 应为字符串")
+    rules = config.get("replacements", [])
+    if not isinstance(rules, list) or not all(
+        isinstance(pair, list) and len(pair) == 2 and all(isinstance(x, str) for x in pair)
+        and pair[0] for pair in rules
+    ):
+        raise ValueError("replacements 应为字符串对的列表，原字符串不能为空")
+    return config
+
+
 def read_lines(path, parser):
     try:
         with path.open(encoding="utf-8-sig") as source:
@@ -130,9 +145,12 @@ def main():
     try:
         if args.dst.exists() and args.src.samefile(args.dst):
             parser.error("输出路径与输入文件相同")
-        config = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.exists() else {}
-    except (OSError, ValueError) as exc:
+    except OSError as exc:
         parser.error(str(exc))
+    try:
+        config = load_config()
+    except (OSError, ValueError) as exc:
+        parser.error(f"{CONFIG.name}：{exc}")
     stats = Counter()
 
     seen_uuid = set()

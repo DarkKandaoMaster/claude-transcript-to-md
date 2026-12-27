@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 
 def run(tmp_path, source, *args, config=None, timeout=10):
@@ -58,3 +60,11 @@ def test_long_token(tmp_path):
     result = run(tmp_path, record("assistant", text + " a+b@example.org"), "long.md", timeout=3)
     assert result.returncode == 0
     assert text + " [已隐去]" in (tmp_path / "long.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("config", [[], {"replacements": ["xx"]}, {"replacements": [["", "x"]]},
+                                    {"title": 3}, {"replacements": [[12, "x"]]}])
+def test_bad_config(tmp_path, config):
+    result = run(tmp_path, record("user", "你好"), config=config)
+    assert result.returncode != 0 and "config.local.json" in result.stderr
+    assert "Traceback" not in result.stderr
