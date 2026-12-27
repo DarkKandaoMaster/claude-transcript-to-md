@@ -1,0 +1,8 @@
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+config.local.json
+*.jsonl
+会话记录_逐字.md
