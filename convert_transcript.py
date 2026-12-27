@@ -173,55 +173,45 @@ def main():
 
     dropped = Counter()
 
-    for line in read_lines(args.src, parser):
-        stats["total_lines"] += 1
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            obj = json.loads(line)
-        except json.JSONDecodeError:
-            dropped["json_error"] += 1
-            continue
-
+    def add_record(obj):
         if not isinstance(obj, dict):
-            dropped["non_object"] += 1
-            continue
+            raise ValueError("记录应为 JSON 对象")
         t = obj.get("type")
         if t not in ("user", "assistant"):
             dropped["type:" + str(t)] += 1
-            continue
+            return
 
         u = obj.get("uuid")
+        if u is not None and not isinstance(u, str):
+            raise ValueError("uuid 应为字符串")
         if u:
             if u in seen_uuid:
                 dropped["dup_uuid"] += 1
-                continue
+                return
             seen_uuid.add(u)
 
         if obj.get("isSidechain"):
             dropped["sidechain"] += 1
-            continue
+            return
 
         if obj.get("isMeta"):
             dropped["isMeta_image_companion"] += 1
-            continue
+            return
 
         msg = obj.get("message")
         if not isinstance(msg, dict):
-            dropped["no_message"] += 1
-            continue
+            raise ValueError("缺少 message 对象")
         content = msg.get("content")
+        if not isinstance(content, (str, list)):
+            raise ValueError("message.content 应为文本或列表")
 
         if t == "assistant":
             stats["assistant_lines_raw"] += 1
             if isinstance(content, str):
                 content = [{"type": "text", "text": content}]
-            if not isinstance(content, list):
-                continue
             for b in content:
                 if not isinstance(b, dict):
-                    continue
+                    raise ValueError("消息块应为对象")
                 btype = b.get("type")
                 if btype == "thinking":
                     dropped["thinking_block"] += 1
@@ -238,6 +228,8 @@ def main():
                     name = b.get("name", "?")
                     tid = b.get("id")
                     tinput = b.get("input", {})
+                    if not isinstance(tinput, dict):
+                        raise ValueError("工具 input 应为对象")
                     if tid:
                         tool_map[tid] = name
                     ensure_heading("assistant")
@@ -251,7 +243,7 @@ def main():
                         out.append("<details><summary>派给 subagent 的任务</summary>")
                         out.append("")
                         out.append("```")
-                        out.append(prompt)
+                        out.append(str(prompt))
                         out.append("```")
                         out.append("")
                         out.append("</details>")
@@ -338,6 +330,20 @@ def main():
                         out.append("")
                     else:
                         dropped["user_block:" + str(btype)] += 1
+
+    for number, line in enumerate(read_lines(args.src, parser), 1):
+        stats["total_lines"] = number
+        if not line.strip():
+            continue
+        try:
+            add_record(json.loads(line))
+        except ValueError as exc:
+            parser.error(f"第 {number} 行：{exc}")
+        except (TypeError, AttributeError):
+            parser.error(f"第 {number} 行：消息或工具参数类型错误")
+
+    if not out:
+        parser.error("没有找到可导出的对话，请检查 JSONL 内容")
 
     # 组装最终文档
     body = "\n".join(out).strip("\n") + "\n"

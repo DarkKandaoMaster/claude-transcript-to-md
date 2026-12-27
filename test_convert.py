@@ -68,3 +68,20 @@ def test_bad_config(tmp_path, config):
     result = run(tmp_path, record("user", "你好"), config=config)
     assert result.returncode != 0 and "config.local.json" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize("bad", ["{", "null", record("user", 11), record("user", "x", uuid=[]),
+                                 record("assistant", [{"type": "text", "text": 42}]),
+                                 record("assistant", [{"type": "tool_use", "name": "Agent", "input": []}])])
+def test_bad_record(tmp_path, bad):
+    result = run(tmp_path, record("user", "正常") + "\n" + bad)
+    assert result.returncode != 0 and "第 2 行" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not (tmp_path / "会话记录_逐字.md").exists()
+
+
+@pytest.mark.parametrize("data", ["", '{"type":"system"}', "会话".encode("gbk")])
+def test_no_output(tmp_path, data):
+    result = run(tmp_path, data)
+    assert result.returncode != 0 and "Traceback" not in result.stderr
+    assert not (tmp_path / "会话记录_逐字.md").exists()
