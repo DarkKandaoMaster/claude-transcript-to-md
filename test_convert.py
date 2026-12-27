@@ -13,7 +13,7 @@ def run(tmp_path, source, *args, config=None, timeout=10):
         (tmp_path / "config.local.json").write_text(json.dumps(config), encoding="utf-8-sig")
     path = tmp_path / "中文 会话.jsonl"
     path.write_bytes(source if isinstance(source, bytes) else source.encode("utf-8-sig"))
-    return subprocess.run([sys.executable, script, path, *args], cwd=tmp_path, timeout=timeout,
+    return subprocess.run([sys.executable, "-X", "utf8", script, path, *args], cwd=tmp_path, timeout=timeout,
                           encoding="utf-8", capture_output=True)
 
 
