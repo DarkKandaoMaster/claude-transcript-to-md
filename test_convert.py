@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 
-
 def run(tmp_path, source, *args, config=None, timeout=10):
     script = shutil.copy(Path(__file__).with_name("convert_transcript.py"), tmp_path)
     if config is not None:
@@ -19,7 +18,7 @@ def run(tmp_path, source, *args, config=None, timeout=10):
 
 
 def record(role, content, **fields):
-    return json.dumps(dict(type=role, message=dict(content=content), **fields), ensure_ascii=False)
+    return json.dumps({"type": role, "message": {"content": content}, **fields}, ensure_ascii=False)
 
 
 def test_dialogue(tmp_path):
