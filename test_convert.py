@@ -94,3 +94,9 @@ def test_notification_mention(tmp_path):
     assert result.returncode == 0, result.stderr
     text = (tmp_path / "对话.md").read_text(encoding="utf-8")
     assert "请说明" in text and "的用途" in text and "后文" in text and "隐藏通知" not in text
+
+
+def test_key_boundary(tmp_path):
+    result = run(tmp_path, record("user", "task-notification 密钥sk-" + "x"*16), "私密.md")
+    assert result.returncode == 0
+    assert "task-notification 密钥[已隐去]" in (tmp_path / "私密.md").read_text(encoding="utf-8")
